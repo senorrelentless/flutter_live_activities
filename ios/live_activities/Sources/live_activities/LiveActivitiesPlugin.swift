@@ -248,7 +248,7 @@ public class LiveActivitiesPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     } else {
         liveDeliveryAttributes = LiveActivitiesAppAttributes()
     }
-    let initialContentState = LiveActivitiesAppAttributes.LiveDeliveryData(appGroupId: appGroupId!)
+    let initialContentState = LiveActivitiesAppAttributes.LiveDeliveryData(appGroupId: appGroupId!, updateId: Date().timeIntervalSince1970)
     var deliveryActivity: Activity<LiveActivitiesAppAttributes>?
     let prefix = liveDeliveryAttributes.id
 
@@ -309,7 +309,7 @@ public class LiveActivitiesPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
             }
           }
           
-          let updatedStatus = LiveActivitiesAppAttributes.LiveDeliveryData(appGroupId: self.appGroupId!)
+          let updatedStatus = LiveActivitiesAppAttributes.LiveDeliveryData(appGroupId: self.appGroupId!, updateId: Date().timeIntervalSince1970)
           await activity.update(using: updatedStatus, alertConfiguration: alertConfig?.getAlertConfig())
 
       result(nil)
@@ -474,6 +474,10 @@ public class LiveActivitiesPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     
     public struct ContentState: Codable, Hashable {
       var appGroupId: String
+      // Changes on every update so ActivityKit sees a state change and
+      // re-renders locked/AOD surfaces (the real payload rides App Group
+      // UserDefaults, which ActivityKit cannot diff).
+      var updateId: Double?
     }
     
     var id = UUID()
