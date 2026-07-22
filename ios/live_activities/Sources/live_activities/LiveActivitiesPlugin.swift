@@ -21,6 +21,14 @@ class FlutterAlertConfig {
   }
 }
 
+func liveActivitiesJsonString(_ data: [String: Any?]) -> String? {
+  let clean = data.compactMapValues { $0 }
+  guard JSONSerialization.isValidJSONObject(clean),
+        let bytes = try? JSONSerialization.data(withJSONObject: clean),
+        let json = String(data: bytes, encoding: .utf8) else { return nil }
+  return json
+}
+
 public class LiveActivitiesPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   private var urlSchemeSink: FlutterEventSink?
   private var appGroupId: String?
@@ -248,7 +256,7 @@ public class LiveActivitiesPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     } else {
         liveDeliveryAttributes = LiveActivitiesAppAttributes()
     }
-    let initialContentState = LiveActivitiesAppAttributes.LiveDeliveryData(appGroupId: appGroupId!, updateId: Date().timeIntervalSince1970)
+    let initialContentState = LiveActivitiesAppAttributes.LiveDeliveryData(appGroupId: appGroupId!, updateId: Date().timeIntervalSince1970, jsonData: liveActivitiesJsonString(data))
     var deliveryActivity: Activity<LiveActivitiesAppAttributes>?
     let prefix = liveDeliveryAttributes.id
 
@@ -309,7 +317,7 @@ public class LiveActivitiesPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
             }
           }
           
-          let updatedStatus = LiveActivitiesAppAttributes.LiveDeliveryData(appGroupId: self.appGroupId!, updateId: Date().timeIntervalSince1970)
+          let updatedStatus = LiveActivitiesAppAttributes.LiveDeliveryData(appGroupId: self.appGroupId!, updateId: Date().timeIntervalSince1970, jsonData: liveActivitiesJsonString(data))
           await activity.update(using: updatedStatus, alertConfiguration: alertConfig?.getAlertConfig())
 
       result(nil)
@@ -473,11 +481,14 @@ public class LiveActivitiesPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     public typealias LiveDeliveryData = ContentState
     
     public struct ContentState: Codable, Hashable {
-      var appGroupId: String
+      var appGroupId: String?
       // Changes on every update so ActivityKit sees a state change and
-      // re-renders locked/AOD surfaces (the real payload rides App Group
-      // UserDefaults, which ActivityKit cannot diff).
+      // re-renders locked/AOD surfaces.
       var updateId: Double?
+      // The full data map as JSON. Lets the widget render from
+      // context.state directly (no App Group UserDefaults read), which is
+      // also what makes remote APNs "content-state" updates renderable.
+      var jsonData: String?
     }
     
     var id = UUID()
